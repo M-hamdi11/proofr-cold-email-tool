@@ -1,4 +1,6 @@
-import pdfParse from 'pdf-parse';
+import type PdfParse from 'pdf-parse';
+// Load lib directly so pdf-parse's index.js doesn't enter debug mode in bundled serverless runtimes.
+const pdfParse: typeof PdfParse = require('pdf-parse/lib/pdf-parse.js');
 import { FounderRepository } from '../../common/rebosatories/founder_rebo';
 import { UserService } from '../User/userservice';
 import { buildVocab, parseCv } from './cvparser';

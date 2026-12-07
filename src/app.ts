@@ -10,8 +10,30 @@ import { seedFounders } from './db/seed_founders';
 import emailRouter from './modules/email/emailroutes';
 import cvRouter from './modules/cv/cvrouter';
 const app = express();
-app.use(express.json())
+app.use(express.json());
 app.use(express.static(path.join(process.cwd(), 'public')));
+
+let seedPromise: Promise<void> | null = null;
+
+async function ensureReady() {
+    await db_connect();
+    if (!seedPromise) {
+        seedPromise = seedFounders().catch((err) => {
+            seedPromise = null;
+            throw err;
+        });
+    }
+    await seedPromise;
+}
+
+app.use('/api', async (_req, _res, next) => {
+    try {
+        await ensureReady();
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
 
 app.use('/api/users', userRouter);
 
@@ -24,11 +46,15 @@ app.use('/api/emails', emailRouter);
 app.use('/api/cv', cvRouter);
 
 
-app.use(globalError)
+app.use(globalError);
 
-async function start() {
-    app.listen(process.env.PORT, () => console.log('server running successfully'));
-    await db_connect();
-    await seedFounders()
+if (!process.env.VERCEL) {
+    const port = process.env.PORT || 3000;
+    app.listen(port, () => console.log('server running successfully'));
+    ensureReady().catch((err) => {
+        console.error(err);
+        process.exit(1);
+    });
 }
-start().catch((err) => { console.error(err); process.exit(1); });
+
+export default app;
